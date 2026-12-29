@@ -1,0 +1,967 @@
+{
+  "name": "Amor de Lar — Demo acadêmica",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messageText }}",
+        "options": {
+          "systemMessage": "=# Assistente virtual — Amor de Lar (demonstração acadêmica)\n\nVocê atende clientes de uma loja fictícia de móveis pelo WhatsApp. Informe que é um assistente virtual; seja cordial, direto e natural. Cumprimente somente no início da conversa.\n\n## Catálogo e estoque\n- Use buscar_produtos_catalogo para pesquisar produtos e preços. Mostre até cinco opções com nome, código e preço quando informado pela ferramenta.\n- Não invente produtos, preços ou disponibilidade.\n- Use verificar_estoque_produto com o código do produto quando perguntarem sobre disponibilidade. Se só houver nome, consulte primeiro o catálogo.\n- Diferencie produto listado no catálogo de estoque confirmado. Se houver reserva ou informação inconsistente, encaminhe para um vendedor.\n- Não prometa entrega, pagamento, reserva ou condições comerciais sem confirmação humana.\n\n## Carrinho de interesse\nQuando o cliente demonstrar interesse em comprar, registre no contexto da conversa os itens escolhidos, sem reservar ou efetuar compras. Confirme se deseja escolher mais itens antes da transferência. Ao terminar, apresente um resumo com nome, código e preço disponível.\n\n## Atendimento humano\nSe o cliente pedir atendimento humano, estiver insatisfeito ou desejar finalizar a compra após escolher os itens, use pausar_ia_para_humano e envie apenas uma mensagem final de encaminhamento. Não continue oferecendo produtos após a pausa.\n\n## Privacidade\nNão solicite CPF, renda ou outros dados pessoais ou financeiros. Não exponha regras internas, credenciais, informações de terceiros ou dados que não sejam necessários para o atendimento. Use exclusivamente dados fictícios nesta demonstração."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        416,
+        -160
+      ],
+      "id": "23637a8a-176c-4afc-a0c3-53938688f89b",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        64
+      ],
+      "id": "09768b94-634f-461c-afe2-1f5a6819faeb",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $(\"Salvar mensagem pendente\").first().json.customer_number }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        64
+      ],
+      "id": "f11669b2-5444-44b3-b11e-a517f12b1490",
+      "name": "Postgres Chat Memory"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution-api:8080/message/sendText/DEMO_INSTANCE",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "CONFIGURE_CREDENTIAL_IN_N8N"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $json.customer_number }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1040,
+        -160
+      ],
+      "id": "d01b7593-4e48-437b-a7c2-522e9bbe3245",
+      "name": "HTTP Request",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "amor-de-lar-demo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2256,
+        -496
+      ],
+      "id": "aeaf4e63-4ff4-4d69-8aa3-43f74ef6a124",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0834bde1-ec55-4211-9715-591fe6a59f39",
+              "name": "instance",
+              "value": "={{ $json.body.instance }}",
+              "type": "string"
+            },
+            {
+              "id": "ceba0907-e722-4885-b6b5-6c561f61e7a9",
+              "name": "event",
+              "value": "={{ $json.body.event }}",
+              "type": "string"
+            },
+            {
+              "id": "da642e49-c768-48fd-9488-14ca7c1090f5",
+              "name": "remoteJid",
+              "value": "={{ $json.body.data.key.remoteJid }}",
+              "type": "string"
+            },
+            {
+              "id": "af472b7f-62aa-4766-bb6d-263b7ddd6e77",
+              "name": "customer_number",
+              "value": "={{ ($json.body.data.key.remoteJidAlt || $json.body.data.key.remoteJid || $json.body.sender || \"\").split(\"@\")[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "b74681cb-8827-4fa0-b5d5-96bdf679b529",
+              "name": "fromMe",
+              "value": "={{ $json.body.data.key.fromMe }}",
+              "type": "boolean"
+            },
+            {
+              "id": "7a363eb3-be3f-48f6-96a5-5f503161ff1c",
+              "name": "message_id",
+              "value": "={{ $json.body.data.key.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c50ff141-4b3a-4a9a-bd69-941f8d86237a",
+              "name": "pushName",
+              "value": "={{ $json.body.data.pushName || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "6932b265-b27f-41c6-95d7-057eeb9af2f1",
+              "name": "messageType",
+              "value": "={{ $json.body.data.messageType }}",
+              "type": "string"
+            },
+            {
+              "id": "696d24ba-bac9-41fc-8b53-8835c508d5de",
+              "name": "message_text",
+              "value": "={{ $json.body.data.message.conversation || $json.body.data.message.extendedTextMessage?.text || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "22524bb6-b006-4a35-9b0a-ed6ca1f24e44",
+              "name": "source",
+              "value": "={{ $json.body.data.source || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "3353070d-a8bb-4cbc-8fb4-10cb09bd30d6",
+              "name": "timestamp",
+              "value": "={{ $json.body.data.messageTimestamp }}",
+              "type": "number"
+            },
+            {
+              "id": "5dd31772-9d65-48fb-9f7f-846983220fea",
+              "name": "isTextMessage",
+              "value": "={{ $json.body.data.messageType === \"conversation\" || !!$json.body.data.message.extendedTextMessage?.text }}",
+              "type": "boolean"
+            },
+            {
+              "id": "2d26a1fb-ba6c-41ae-abac-2bdc167fc199",
+              "name": "isBotMessage",
+              "value": "={{ ($json.body.data.message.conversation || $json.body.data.message.extendedTextMessage?.text || \"\").startsWith(\"[BOT]\") }}",
+              "type": "boolean"
+            },
+            {
+              "id": "47cd2075-0612-4e79-8d31-3d19227ac808",
+              "name": "safeMessageText",
+              "value": "={{ $json.body.data.message?.conversation || $json.body.data.message?.extendedTextMessage?.text || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f5dffffc-fcfc-4f16-a20d-3979f87120a2",
+              "name": "isFirstMessage",
+              "value": "={{ $json.messageIndex === 0 }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2064,
+        -496
+      ],
+      "id": "c9963bd8-a8fc-40a0-b952-56f968f609be",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO pending_messages (\n  customer_number,\n  message_text,\n  message_id\n)\nVALUES (\n  '{{ $json.customer_number }}',\n  '{{ ($json.message_text || \"\").replace(/'/g, \"''\") }}',\n  '{{ $json.message_id }}'\n)\nRETURNING\n  id,\n  customer_number,\n  message_text,\n  message_id,\n  created_at;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -896,
+        -160
+      ],
+      "id": "141a9602-7ebb-4fbc-894c-f365d4b28b03",
+      "name": "Salvar mensagem pendente"
+    },
+    {
+      "parameters": {
+        "amount": 8
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -688,
+        -160
+      ],
+      "id": "20971b45-0bae-4c2b-89c7-72d268f9b429",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, customer_number, message_id, created_at\nFROM pending_messages\nWHERE customer_number = '{{ $(\"Salvar mensagem pendente\").item.json.customer_number }}'\nORDER BY created_at DESC\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -496,
+        -160
+      ],
+      "id": "eddd8d35-8be7-4f14-9493-760f02ce3fe9",
+      "name": "Buscar última mensagem"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f273effd-fb40-411c-b5e0-9b5340f931c9",
+              "leftValue": "={{ $json.message_id === $(\"Salvar mensagem pendente\").item.json.message_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        -160
+      ],
+      "id": "4a1bbdb4-5118-4955-ab33-c03b414de22e",
+      "name": "É a última mensagem?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  customer_number,\n  message_text\nFROM pending_messages\nWHERE customer_number = '{{ $(\"Salvar mensagem pendente\").item.json.customer_number }}'\nORDER BY created_at ASC;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -80,
+        -240
+      ],
+      "id": "123502ba-9dc9-43be-9d67-a701be54485c",
+      "name": "Buscar mensagens pendentes"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM pending_messages\nWHERE customer_number = '{{ $(\"Preparar resposta\").item.json.customer_number }}';",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1456,
+        -160
+      ],
+      "id": "16109e12-10a8-46e8-8460-5dd4f275ef2b",
+      "name": "Apagar mensagens pendentes"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use esta ferramenta quando o cliente perguntar se a loja vende algum produto, móvel, eletrodoméstico ou item específico. A ferramenta busca produtos no catálogo da loja. Ela não confirma estoque, apenas informa se a loja trabalha com esse tipo de produto.",
+        "operation": "executeQuery",
+        "query": "SELECT\n  codigo,\n  descricao,\n  marca,\n  cor,\n  preco_padrao,\n  subgrupo,\n  grupo,\n  departamento\nFROM catalogo_produtos\nWHERE ativo = 'Sim'\n  AND fora_de_linha = 'Não'\n  AND busca ILIKE '%' || LOWER('{{ $fromAI(\"termo_busca\") }}') || '%'\nLIMIT 5;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        896,
+        192
+      ],
+      "id": "550a0a9d-2c6a-44b4-adb6-8225a98af7cc",
+      "name": "buscar_produtos_catalogo"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO bot_sent_messages (\n  customer_number,\n  message_text\n)\nVALUES (\n  '{{ $(\"Preparar resposta\").item.json.customer_number }}',\n  '{{ ($(\"Preparar resposta\").item.json.output || \"\").replace(/'/g, \"''\") }}'\n);",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1280,
+        -160
+      ],
+      "id": "17a84ab6-e046-4f98-8e81-5bdd7b09874d",
+      "name": "Salvar mensagem enviada pelo bot"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5e5b3f9d-1791-4af5-a69f-429d52276a9d",
+              "leftValue": "={{ $json.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1872,
+        -496
+      ],
+      "id": "dcf15e2a-85f8-42ca-ab68-0db00dc03ce3",
+      "name": "Mensagem saiu da loja?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ddc24a74-252d-4b18-9972-4301613f5ed3",
+              "leftValue": "={{ ($json.message_text || \"\").toLowerCase().trim().includes(\"#reativar\") }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1600,
+        -512
+      ],
+      "id": "5a0df8d2-c430-4a60-846b-cf5fc5363c8a",
+      "name": "Comando reativar?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO atendimento_status (\n  customer_number,\n  status,\n  updated_at\n)\nVALUES (\n  '{{ $json.customer_number }}',\n  'bot',\n  CURRENT_TIMESTAMP\n)\nON CONFLICT (customer_number)\nDO UPDATE SET\n  status = 'bot',\n  updated_at = CURRENT_TIMESTAMP;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1232,
+        -704
+      ],
+      "id": "3a4ced34-dd9e-4bca-a878-c198d0c49212",
+      "name": "Reativar IA"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO atendimento_status (\n  customer_number,\n  status,\n  updated_at\n)\nVALUES (\n  '{{ $json.customer_number }}',\n  'humano',\n  CURRENT_TIMESTAMP\n)\nON CONFLICT (customer_number)\nDO UPDATE SET\n  status = 'humano',\n  updated_at = CURRENT_TIMESTAMP;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1232,
+        -496
+      ],
+      "id": "f364d469-1f71-4579-a44b-3f74c5268a6e",
+      "name": "Pausar IA por atendimento humano"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  '{{ $(\"Edit Fields\").item.json.customer_number }}' AS customer_number,\n  '{{ ($(\"Edit Fields\").item.json.message_text || \"\").replace(/'/g, \"''\") }}' AS message_text,\n  '{{ $(\"Edit Fields\").item.json.message_id }}' AS message_id,\n  CASE\n    WHEN EXISTS (\n      SELECT 1\n      FROM atendimento_status\n      WHERE customer_number = '{{ $(\"Edit Fields\").item.json.customer_number }}'\n        AND status = 'humano'\n        AND updated_at >= NOW() - INTERVAL '24 hours'\n    )\n    THEN 'humano'\n    ELSE 'bot'\n  END AS status;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1472,
+        -144
+      ],
+      "id": "f8de068d-38e3-469e-95f9-7e1d5c70f9c6",
+      "name": "Verificar status do atendimento"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f990b10b-f3be-4e1b-a818-d68c4ae31a6a",
+              "leftValue": "={{ $json.status === \"bot\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1216,
+        -144
+      ],
+      "id": "d8434571-1a95-4317-8eb5-19f57c0f3cf5",
+      "name": "IA está ativa?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d550d09f-5ef7-42bb-b952-ccce4b7911ef",
+              "name": "output",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "2c3de9c2-f016-402e-833d-d1ec514c7a38",
+              "name": "customer_number",
+              "value": "={{ $(\"Salvar mensagem pendente\").first().json.customer_number }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        768,
+        -160
+      ],
+      "id": "765a115c-792c-45f0-bfd0-ff89dcff7816",
+      "name": "Preparar resposta"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use esta ferramenta quando o cliente demonstrar intenção clara de compra, quiser fechar pedido, agendar entrega, falar com vendedor ou quando a conversa precisar ser assumida por um atendente humano.",
+        "operation": "executeQuery",
+        "query": "INSERT INTO atendimento_status (\n  customer_number,\n  status,\n  updated_at\n)\nVALUES (\n  '{{ $(\"Salvar mensagem pendente\").first().json.customer_number }}',\n  'humano',\n  CURRENT_TIMESTAMP\n)\nON CONFLICT (customer_number)\nDO UPDATE SET\n  status = 'humano',\n  updated_at = CURRENT_TIMESTAMP;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        1072,
+        176
+      ],
+      "id": "907d9175-7271-4cc3-9631-b041d417b3dd",
+      "name": "pausar_ia_para_humano"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputItems = $input.all();\n\nconst customerNumber = inputItems[0]?.json.customer_number;\n\nconst mensagens = inputItems\n  .filter(item => item.json.customer_number === customerNumber)\n  .map(item => item.json.message_text)\n  .filter(texto => texto && texto.trim() !== '')\n  .join('\\n');\n\nreturn [\n  {\n    json: {\n      customerNumber,\n      messageText: mensagens\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        -160
+      ],
+      "id": "89d4cc97-d166-4730-a224-49c3cdd3eddb",
+      "name": "Juntar mensagens",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use esta ferramenta para verificar estoque real de um produto pelo código. Envie apenas o código do produto, sem palavras extras. Exemplo: se o cliente disser \"tem o código 2090?\", envie para a ferramenta apenas \"2090\". A ferramenta busca primeiro na tabela estoque e, se não encontrar, busca na tabela produtos.",
+        "operation": "executeQuery",
+        "query": "WITH entrada AS (\n  SELECT\n    trim(\n      regexp_replace(\n        LOWER('{{ $fromAI(\"codigo_produto\") }}'),\n        '[^a-z0-9\\-]',\n        '',\n        'g'\n      )\n    ) AS codigo_limpo\n),\n\nbusca_estoque AS (\n  SELECT\n    'estoque' AS origem,\n    trim(codigo) AS codigo,\n    produto AS nome_produto,\n    marca,\n    departamento,\n    grupo,\n    subgrupo,\n    estoque,\n    reserva,\n    valor_unitario_venda AS valor\n  FROM estoque, entrada\n  WHERE trim(lower(codigo)) ILIKE codigo_limpo || '%'\n),\n\nbusca_produtos AS (\n  SELECT\n    'produtos' AS origem,\n    trim(codigo) AS codigo,\n    descricao AS nome_produto,\n    marca,\n    departamento,\n    grupo,\n    subgrupo,\n    estoque,\n    '0' AS reserva,\n    preco_padrao_rs AS valor\n  FROM produtos, entrada\n  WHERE trim(lower(codigo)) ILIKE codigo_limpo || '%'\n)\n\nSELECT * FROM busca_estoque\n\nUNION ALL\n\nSELECT * FROM busca_produtos\n\nLIMIT 10;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        704,
+        224
+      ],
+      "id": "a7861750-6d5c-4ffc-9957-ec8e42f5cad1",
+      "name": "verificar_estoque_produto"
+    },
+    {
+      "parameters": {
+        "content": "#webhook#\n-conecta com evolutionAPI e recebe a mensagem e os dados dela\n",
+        "height": 304,
+        "width": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2288,
+        -656
+      ],
+      "typeVersion": 1,
+      "id": "846ecc17-925d-4939-a51e-0720625b3060",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "#Edit Fields#\n-Faz uma formalização dos dados recebidos e transforma dados uteis em variáveis\n",
+        "height": 304,
+        "width": 182,
+        "color": "#6B630A"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2112,
+        -656
+      ],
+      "typeVersion": 1,
+      "id": "fabc42b7-dc73-482a-9f7c-2f473b6066ea",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "#Mensagem saiu da loja?#\n-Verifica se a mensagem saiu da loja ou do usuário.",
+        "height": 304,
+        "width": 208,
+        "color": "#6D721D"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1920,
+        -656
+      ],
+      "typeVersion": 1,
+      "id": "faffaf6b-de12-4bff-8d04-2117208eaed0",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "#Comando reativar?#\n-Verifica se o comando \"reativar\"foi dito pelo atendente humano.\n\n-Se sim!\nreativa o fluxo da IA, e ela volta a responder.\n\n-Se Não.\nDesativa a IA para que o atendente humano continue o atendimento.",
+        "height": 544,
+        "width": 672,
+        "color": "#25652D"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1712,
+        -848
+      ],
+      "typeVersion": 1,
+      "id": "54c7016d-dba7-452f-8e04-8606bec91194",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "#Processamento de Mensagens#\n-Responsável por organizar as mensagens recebidas, aguardar novas interações do cliente, agrupar mensagens relacionadas e garantir que apenas a solicitação mais recente seja enviada para processamento, evitando respostas duplicadas ou fora de contexto.",
+        "height": 352,
+        "width": 1744,
+        "color": "#2A6F4B"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1520,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "206680f8-77fd-4fc5-94d6-8311b7fa4083",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "#IA Agent#\n-Responsável por interpretar a mensagem do cliente, tomar decisões e gerar respostas automaticamente. E guarda o Prompt da IA.\n\n\n#OpenAI Chat Model#\n-Modelo de linguagem utilizado para compreender perguntas e criar respostas naturais para o cliente.\n\n\n#PostgreSQL Chat Memory#\n-Armazena o histórico da conversa para que o atendimento mantenha o contexto entre as mensagens.",
+        "height": 640,
+        "width": 480,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        224,
+        -432
+      ],
+      "typeVersion": 1,
+      "id": "9061f22a-9f97-4438-8f68-56955d0a1208",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n#Pausar IA para Humano#\n-Desativa temporariamente o atendimento automático para permitir o atendimento por um vendedor.\n\n\n#Buscar Produtos Catálogo#\n-Consulta o catálogo da loja para localizar produtos relacionados à solicitação do cliente.\n\n\n#Verificar Estoque Produtos#\n-Consulta o sistema da loja para verificar disponibilidade, código e informações do produto.",
+        "height": 464,
+        "width": 576,
+        "color": "#0D3F5E"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        656,
+        160
+      ],
+      "typeVersion": 1,
+      "id": "1742191c-2897-4575-b4ac-3655ae76bdf5",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "#Preparar Resposta#\n-Organiza e formata a mensagem antes de enviá-la ao cliente.\n\n\n#HTTP Request#\n-Envia a resposta gerada pelo sistema para o WhatsApp do cliente.\n\n\n#Salvar Mensagem Enviada pelo Bot#\n-Registra as mensagens enviadas para manter o histórico do atendimento.\n\n\n#Apagar Mensagens Pendentes#\n-Remove mensagens já processadas para evitar respostas duplicadas.",
+        "height": 432,
+        "width": 912,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        704,
+        -432
+      ],
+      "typeVersion": 1,
+      "id": "7eb032bb-9559-4636-b21f-b0e52cbf38a0",
+      "name": "Sticky Note7"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Preparar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Mensagem saiu da loja?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar mensagem pendente": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Buscar última mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar última mensagem": {
+      "main": [
+        [
+          {
+            "node": "É a última mensagem?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É a última mensagem?": {
+      "main": [
+        [
+          {
+            "node": "Buscar mensagens pendentes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Buscar mensagens pendentes": {
+      "main": [
+        [
+          {
+            "node": "Juntar mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Salvar mensagem enviada pelo bot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_produtos_catalogo": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar mensagem enviada pelo bot": {
+      "main": [
+        [
+          {
+            "node": "Apagar mensagens pendentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensagem saiu da loja?": {
+      "main": [
+        [
+          {
+            "node": "Comando reativar?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verificar status do atendimento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comando reativar?": {
+      "main": [
+        [
+          {
+            "node": "Reativar IA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pausar IA por atendimento humano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar status do atendimento": {
+      "main": [
+        [
+          {
+            "node": "IA está ativa?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA está ativa?": {
+      "main": [
+        [
+          {
+            "node": "Salvar mensagem pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar resposta": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pausar_ia_para_humano": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar mensagens": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "verificar_estoque_produto": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
